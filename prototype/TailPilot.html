@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>TailPilot · P0 直连交互原型</title>
+<style>
+:root{font:15px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color-scheme:light dark;
+--bg:#e1e9f3;--side:#f3f5f8;--main:#fff;--ink:#162038;--muted:#536176;--line:#dce2ea;--brand:#135fd7;--on:#fff;--soft:#e0edff;--ok:#107350;--warning:#98440a;--danger:#b72d35;--hover:#e7ebf1;--shadow:#20304c24}
+@media(prefers-color-scheme:dark){:root{--bg:#13161d;--side:#20242b;--main:#191d24;--ink:#f0f3fa;--muted:#b1bdce;--line:#3c4555;--brand:#8bbcff;--on:#10233e;--soft:#263e5f;--ok:#69dfb0;--warning:#ffc980;--danger:#ff9499;--hover:#303843;--shadow:#03070e61}}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 50% 0%,var(--side),transparent 85%),var(--bg);min-height:100vh;display:grid;place-items:center;padding:28px 16px 14px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;min-height:44px;border:0;border-radius:10px;background:none;transition:background .16s,opacity .16s}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px}button:hover{background:var(--hover)}button:active{opacity:.72}button:disabled{opacity:.55;cursor:default}
+.frame{width:min(928px,100%);min-width:0}.window{min-height:608px;display:grid;grid-template-columns:278px minmax(0,1fr);background:var(--main);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px #0e234625,0 24px 72px var(--shadow),0 0 0 1px #30435921}
+aside{padding:0 14px 12px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.icon{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dots{display:flex;gap:8px;margin:21px 0 19px 7px}.dots i{height:12px;width:12px;border-radius:50%;background:#ff5f58;box-shadow:inset 0 0 0 1px #0001}.dots i+i{background:#ffbd2e}.dots i+i+i{background:#29c840}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.65px;font-size:1.4rem;padding:2px 7px 21px}.logo svg{width:33px;height:33px}
+.search{position:relative}.search svg{position:absolute;top:13px;left:12px;color:var(--muted);width:17px}
+input{height:44px;padding:0 12px 0 38px;background:var(--main);border:1px solid var(--line);border-radius:10px;width:100%;font-size:.92rem}input::placeholder{color:var(--muted)}
+h2{font-size:.82rem;font-weight:550;color:var(--muted);margin:22px 11px 8px}
+.row{width:100%;text-align:left;padding:11px;gap:12px;justify-content:start;margin-bottom:3px}
+.row .icon,.local .icon{width:23px;height:23px;stroke-width:1.5}.row[aria-current=true]{background:var(--soft);color:var(--brand)}
+.row div,.local div{min-width:0;display:grid;gap:4px}.row strong,.local strong{font-size:.98rem;font-weight:600;overflow-wrap:anywhere;letter-spacing:-.2px}
+small,.small,.details{color:var(--muted);font-size:.86rem}.row small{font-size:.82rem}.dot{display:inline-block;width:7px;height:7px;background:var(--ok);border-radius:50%;vertical-align:2px;margin-right:6px}
+.local{padding:16px 10px 6px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;margin-top:auto}
+.local small{color:var(--ok)}.content{min-width:0;display:flex;flex-direction:column}header{display:flex;align-items:center;justify-content:space-between;padding:15px 25px;min-height:67px;gap:10px}
+header b{font-size:1rem}.lock{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.86rem}.lock svg{width:16px}.back{display:none}
+#panel{width:100%;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:2px 9% 25px}
+.desktop{width:232px;max-width:94%;padding-bottom:6px}.desktop svg{width:100%;display:block}
+h1{font-size:1.84rem;letter-spacing:-.9px;font-weight:650;margin:8px 0 7px;overflow-wrap:anywhere;max-width:100%}.sub{font-size:.92rem;color:var(--muted);line-height:1.6}.online{color:var(--ok)}
+.primary{background:var(--brand);color:var(--on);font-weight:600;margin:22px 0 24px;min-width:166px;padding:0 25px;box-shadow:0 2px 4px #091f4a1c}.primary:hover{background:var(--brand);filter:brightness(1.08)}
+.info{width:100%;max-width:418px}.kv,.diag{display:flex;justify-content:space-between;align-items:center;padding:13px 1px;border-top:1px solid var(--line);font-size:.93rem;gap:12px}
+.kv span:first-child,summary{display:flex;align-items:center;gap:9px;color:var(--muted);text-align:left}.kv span:last-child{text-align:right}.kv svg,summary svg{width:17px}
+details{border-top:1px solid var(--line);font-size:.93rem}summary{cursor:pointer;list-style:none;min-height:46px}summary::-webkit-details-marker{display:none}summary svg:last-child{margin-left:auto}details[open] summary svg:last-child{transform:rotate(90deg)}
+details p{font-size:.87rem;line-height:1.65;text-align:left;color:var(--muted);margin:0 0 6px}
+.notice{max-width:416px;font-size:.91rem;line-height:1.65;margin:16px 0 0;color:var(--warning)}.neutral{color:var(--muted)}
+footer{color:var(--muted);text-align:center;font-size:.84rem;line-height:1.65;margin:20px 0 4px;padding-bottom:env(safe-area-inset-bottom)}
+.wait{height:16px;width:16px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:turn .85s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
+.disconnect{color:var(--danger);font-size:.89rem;font-weight:600}.session{grid-column:1/-1;display:flex;flex-direction:column;min-width:0}.session header{flex-wrap:wrap;padding:9px 18px}.session header>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.wallpaper{position:relative;background:#264468;flex:1;min-height:400px;overflow:hidden}.wallpaper>svg{position:absolute;inset:0;width:100%;height:100%}.deskbar{position:relative;background:#10233c70;color:white;font-size:.88rem;display:flex;align-items:center;gap:12px;padding:8px 16px}.deskbar span{margin-left:auto}.deskbar svg{width:17px}
+.stats{position:absolute;right:18px;top:62px;max-width:calc(100% - 36px);width:266px;border-radius:14px;background:#122039f0;color:white;box-shadow:0 10px 32px #0002;padding:15px 20px}.stats h3{margin:0 0 12px;font-size:1rem}.stats .kv{border-color:#ffffff26;font-size:.87rem;padding:9px 0}.stats .kv span{color:#f5f8ff}.stats p{margin:12px 0 0;line-height:1.6;color:#d9e2f1;font-size:.85rem}
+[hidden]{display:none!important}
+@media(max-width:720px){body{padding:max(12px,env(safe-area-inset-top)) 10px 0;align-items:start}.window{display:flex;flex-direction:column;min-height:0;border-radius:16px}aside{border:0;min-height:570px}.content{display:none}.selected .content,.back{display:flex}.selected aside{display:none}header{padding:8px 12px}.back{padding:0 8px;gap:2px}.heading{display:none}#panel{padding:10px 7% 20px}.desktop{width:198px}h1{font-size:1.55rem}.local{margin-top:26px}.session header{gap:3px}.session header>div{gap:5px}.stats{position:relative;top:auto;right:auto;margin:14px auto}.wallpaper{min-height:68vh}.dots{display:none}.logo{padding-top:19px}.kv{flex-wrap:wrap}.deskbar{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="sky" x1="0" x2=".16" y1="0" y2="1"><stop stop-color="#527dd2"/><stop offset=".5" stop-color="#99cdf7"/><stop offset=".78" stop-color="#ffddbc"/><stop offset="1" stop-color="#ffb497"/></linearGradient>
+<linearGradient id="ridge" x1="0" x2=".86" y1="0" y2=".42"><stop stop-color="#3973a5"/><stop offset=".68" stop-color="#223b77"/><stop offset="1" stop-color="#172953"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#9aa2ad"/><stop offset=".5" stop-color="#e2e6eb"/><stop offset="1" stop-color="#a1a9b6"/></linearGradient>
+<symbol id="land" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+<path fill="url(#sky)" d="M0 0H640V360H0Z"/>
+<circle cx="424" cy="152" r="40" fill="#fff3dd"/>
+<path fill="#8f9bc8" d="M0 148L90 160 142 148 156 151 185 139 199 144 263 181 307 159 349 176 369 175 409 204 492 160 535 166 607 118 640 123V360H0Z"/>
+<path fill="#647eb5" d="M0 112L60 140 93 167 149 181 166 190 197 196 219 206 253 212 289 203 375 225 425 211 510 175 559 138 584 131 640 83V360H0Z"/>
+<path fill="#4a6caa" d="M0 147L82 191 142 204 162 217 242 233 287 230 346 242 424 219 467 201 498 197 553 175 580 156 640 139V360H0Z"/>
+<path fill="#b4cdec" d="M0 240H640V360H0Z"/>
+<path fill="url(#ridge)" d="M0 184C90 206 96 226 183 232Q240 236 285 251L169 259 208 265 250 266 323 279 367 294 527 319 640 332V360H0Z"/>
+<path fill="#264476" d="M640 176L581 196 523 222 453 229 406 243 351 254 381 260 498 270 509 279 640 308Z"/>
+<path fill="#112849" d="M640 212L525 256 480 269 416 282 359 303 300 313 235 336 153 360H640Z"/>
+<path fill="#0b1c38" d="M0 250L180 312 225 321 380 360H0Z"/>
+</symbol>
+<symbol id="pc" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></symbol>
+<symbol id="mac" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M17 14h1M5 20h14"/></symbol>
+<symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="2"/><path d="M1 19h22"/></symbol>
+<symbol id="tower" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 6h6m-6 4h6m-3 7h.1"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M8 12h8"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="stats" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="chevron-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5Z"/><path d="m8 11 3 3 5-5"/></symbol>
+</defs></svg>
+<div class="frame">
+<div class="window" id="app">
+<aside id="sidebar">
+<div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1465e3"/><path fill="#fff" d="m6 17 23-10-9 23-3.8-10L6 17Z"/><path fill="#78bdff" d="M16.2 20 29 7 13.5 18.5 12 25Z"/></svg>TailPilot</div>
+<div class="search"><svg class="icon" aria-hidden="true"><use href="#search"/></svg><input type="search" id="filter" aria-label="搜索设备" placeholder="搜索设备" autocomplete="off"></div>
+<nav id="list" aria-label="设备列表"></nav>
+<div class="local"><svg class="icon" aria-hidden="true"><use href="#laptop"/></svg><div><strong>macOS 笔记本 · 本机</strong><small><i class="dot"></i>Tailscale 已连接</small></div></div>
+</aside>
+<main class="content" id="detail">
+<header><button class="back" id="back"><svg class="icon" aria-hidden="true"><use href="#chevron-left"/></svg>设备</button><b class="heading">设备详情</b><span class="lock"><svg class="icon" aria-hidden="true"><use href="#route"/></svg>仅直连</span></header>
+<div id="panel" aria-live="polite"></div>
+</main>
+<section class="session" id="session" hidden aria-label="模拟远程桌面"></section>
+</div>
+<footer>TailPilot   ·   P0 交互原型　所有状态均为演示，不连接真实设备</footer>
+</div>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const svg=id=>'<svg class="icon" aria-hidden="true"><use href="#'+id+'"/></svg>'
+const monitor='<div class="desktop"><svg viewBox="0 0 260 179" aria-hidden="true"><ellipse fill="#8999ae" opacity=".18" cx="130" cy="174" rx="60" ry="4"/><path fill="url(#metal)" d="M111 144h38l5 25 14 4H92l14-4Z"/><path d="M94 173h72" stroke="#8c94a4" stroke-width="2" stroke-linecap="round"/><rect x="4" y="3" width="252" height="148" rx="10" fill="#9da8ba"/><rect x="5" y="4" width="250" height="146" rx="9" fill="#141822"/><use x="11" y="10" width="238" height="134" href="#land"/></svg></div>'
+const devices=[
+ {name:'开发工作站',alias:'lab-linux',os:'Linux',icon:'pc',state:'ready',info:'已在两端完成配对。选择连接后，再检查本次会话是否能直连。'},
+ {name:'图形工作站',os:'Windows',icon:'tower',state:'pair',info:'首次连接需在 Windows 主机上确认配对。演示中可以模拟被控端确认。'},
+ {name:'测试机',os:'macOS',icon:'mac',state:'relay',info:'若只检测到中转路径，当前版本将停止连接。可在网络变化后重新检查。'},
+ {name:'备用节点',os:'macOS',icon:'mac',state:'reserved',info:'预留为未来的中转候选，不参与当前的直连验证。'}]
+let index=0, mode='idle', timer=null, paired=false
+const status=d=>({ready:'已配对',pair:paired?'已配对':'待配对',relay:'已配对',reserved:'仅作中转候选'})[d.state]
+const kv=(icon,a,b)=>'<div class="kv"><span>'+(icon?svg(icon):'')+a+'</span><span>'+b+'</span></div>'
+const wide=()=>window.matchMedia('(min-width:721px)').matches
+function cancel(){clearTimeout(timer);mode='idle'}
+function list(){
+ let q=$('filter').value.trim().toLowerCase(), html=''
+ const visible=devices.map((d,i)=>i).filter(i=>[devices[i].name,devices[i].os,devices[i].alias,status(devices[i])].join(' ').toLowerCase().includes(q))
+ if(!visible.includes(index)){cancel();index=visible[0]??-1}
+ for(const reserved of [false,true]){
+  const subset=visible.filter(i=>(devices[i].state==='reserved')===reserved)
+  if(!subset.length)continue
+  html+='<h2>'+(reserved?'其他节点':'远程设备')+'</h2>'
+  for(const i of subset){const d=devices[i];html+='<button class="row" data-pos="'+i+'" aria-current="'+(index===i)+'">'+svg(d.icon)+'<div><strong>'+d.name+'</strong><small>'+d.os+' · '+status(d)+'</small></div></button>'}
+ }
+ $('list').innerHTML=html||'<p class="small">没有匹配的设备</p>'
+}
+function act(label,callback,icon='go'){
+ let b=document.createElement('button');b.className='primary';b.id='connect';b.innerHTML=label+(icon?svg(icon):''); b.onclick=callback; $('panel').append(b)
+}
+function render(focus=false){
+ const p=$('panel'),d=devices[index]
+ if(!d){p.innerHTML='<p>没有匹配的设备</p><button id="reset">清空搜索</button>';$('reset').onclick=()=>{$('filter').value='';list();render();$('filter').focus()};return}
+ const reserved=d.state==='reserved', unpaired=d.state==='pair'&&!paired, failed=mode==='fail', working=mode==='loading'
+ p.innerHTML=monitor+'<h1>'+d.name+'</h1><div class="sub"><span class="online"><i class="dot"></i>在线</span>　·　'+d.os+(d.alias?'　·　'+d.alias:'')+'</div>'
+ let note=reserved?d.info:failed?'当前只有 DERP 中转路径，已停止连接。请检查两端网络后重试。':unpaired?d.info:''
+ if(note)p.insertAdjacentHTML('beforeend','<p class="notice '+(failed?'':'neutral')+'">'+note+'</p>')
+ if(reserved){p.insertAdjacentHTML('beforeend','<div style="height:32px"></div>')}
+ else if(working) act('<i class="wait"></i> 正在检查直连 · 取消',()=>{cancel();render(true)},'')
+ else if(unpaired) act('模拟配对确认',()=>{paired=true;list();render(true)},'shield')
+ else act(failed?'重新检查':'连接桌面',()=>{mode='loading';render(true);timer=setTimeout(()=>{if(d.state==='relay'){mode='fail';render(true)}else openSession()},950)})
+ const ready=reserved?'不适用':unpaired?'需要配对':'就绪 · 已配对'
+ const route=reserved?'未启用':failed?'仅中转 · 已停止':working?'检测中…':unpaired?'配对后检测':'连接时检测'
+ p.insertAdjacentHTML('beforeend','<div class="info">'+kv('shield','远控服务',ready)+kv('route','连接路径',route)+
+ (reserved?'':'<details><summary>'+svg('stats')+'连接诊断'+svg('next')+'</summary><p>'+(failed?'网络未能建立直连。没有发起远程桌面会话。':unpaired?'请先在对端确认设备身份。':working?'正在确认实际传输路径。':'会话尚未建立。网络往返时间、丢包和帧率将在连接后显示。')+'</p></details>')+'</div>')
+ if(focus)($('connect')||$('back')).focus({preventScroll:true})
+}
+$('filter').oninput=()=>{cancel();list();render()}
+$('list').onclick=e=>{const b=e.target.closest('button'); if(!b)return;cancel();index=Number(b.dataset.pos);$('app').classList.add('selected');list();render(!wide());if(wide())document.querySelector('[aria-current=true]').focus({preventScroll:true})}
+function back(){cancel();$('app').classList.remove('selected');list();render();document.querySelector('[aria-current=true]')?.focus()}
+$('back').onclick=back
+function closeSession(drop=false){
+ $('session').hidden=true;$('session').innerHTML='';$('sidebar').hidden=false;$('detail').hidden=false;mode=drop?'fail':'idle';render(true)
+}
+function openSession(){
+ mode='active';$('sidebar').hidden=true;$('detail').hidden=true;const s=$('session');s.hidden=false
+ s.innerHTML='<header><div><b>'+devices[index].name+'</b><span class="online small"><i class="dot"></i>已直连</span></div><div><button id="perf" aria-expanded="false" aria-controls="metrics">'+svg('stats')+'性能</button><button id="end" class="disconnect">断开连接</button></div></header>'+
+ '<div class="wallpaper"><svg aria-hidden="true" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice"><use href="#land" width="640" height="360"/></svg><div class="deskbar">'+svg('pc')+'模拟桌面<span>'+devices[index].os+'</span></div>'+
+ '<section class="stats" id="metrics" hidden><h3>连接性能 · 示例</h3>'+kv('','传输路径','Tailscale 直连')+kv('','画面','1080p · 60 fps')+kv('','网络往返（RTT）','待实测')+kv('','丢包率','待实测')+kv('','硬编 / 硬解','待实测')+'<p>网络往返时间仅反映链路状况。操作到画面的延迟需单独测量。</p><button id="drop" style="color:white;background:#ffffff24;width:100%;margin-top:12px">模拟直连中断</button></section></div>'
+ $('perf').onclick=()=>{$('metrics').hidden=!$('metrics').hidden;$('perf').setAttribute('aria-expanded',String(!$('metrics').hidden))}
+ $('drop').onclick=()=>closeSession(true);$('end').onclick=()=>closeSession();$('perf').focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+ if(mode==='active'){if(!$('metrics').hidden){$('perf').click();$('perf').focus()}else closeSession()}
+ else if(mode==='loading'){cancel();render(true)}
+ else if(!wide()&&$('app').classList.contains('selected'))back()
+ }else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'&&mode!=='active'){e.preventDefault();if(!wide())back();$('filter').focus();$('filter').select()}
+ else if(mode!=='active'&&['ArrowUp','ArrowDown'].includes(e.key)&&
+ (document.activeElement===$('filter')||document.activeElement.matches('.row'))){
+   const rows=[...document.querySelectorAll('.row')];if(!rows.length)return
+   e.preventDefault();const n=rows.indexOf(document.activeElement)
+   const k=n<0?(e.key==='ArrowUp'?rows.length-1:0):(n+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length
+   if(wide())rows[k].click();else rows[k].focus()
+ }
+ else if(e.key==='Enter'&&mode==='idle'&&(document.activeElement===$('filter')||document.activeElement.matches('.row'))){
+   const active=document.activeElement.matches('.row')?document.activeElement:document.querySelector('[aria-current=true]')
+   if(!active)return
+   e.preventDefault()
+   if(wide()&&active.getAttribute('aria-current')==='true'&&status(devices[index])==='已配对')$('connect')?.click()
+   else active.click()
+ }
+})
+list();render()
+</script>
+</body></html>
